@@ -1,0 +1,136 @@
+<section class="container py-4">
+  <div class="mb-4">
+    <h1 class="page-title h2 mb-1">Cochera</h1>
+    <p class="text-secondary mb-0">Registra ingresos por cochera y separa efectivo, Yape o Plin.</p>
+  </div>
+
+  <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+  <div *ngIf="success" class="alert alert-success">{{ success }}</div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <form class="form-panel p-3" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+        <h2 class="h5 fw-bold mb-3">Nuevo cobro</h2>
+
+        <div class="mb-3">
+          <label class="form-label" for="cliente_nombre">Cliente</label>
+          <input id="cliente_nombre" class="form-control" formControlName="cliente_nombre" (keydown)="preventNumberInName($event)">
+          <div *ngIf="form.controls.cliente_nombre.touched && form.controls.cliente_nombre.invalid" class="form-error">
+            El nombre no debe contener numeros.
+          </div>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6 mb-3">
+            <label class="form-label" for="cliente_celular">Celular</label>
+            <input id="cliente_celular" class="form-control" maxlength="9" formControlName="cliente_celular" (input)="onlyDigitsInput($event)">
+            <div *ngIf="form.controls.cliente_celular.touched && form.controls.cliente_celular.invalid" class="form-error">
+              Debe empezar con 9 y tener 9 digitos.
+            </div>
+          </div>
+          <div class="col-6 mb-3">
+            <label class="form-label" for="placa">Placa</label>
+            <input id="placa" class="form-control" formControlName="placa">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label required" for="fecha">Fecha</label>
+          <input id="fecha" class="form-control" type="date" formControlName="fecha">
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6 mb-3">
+            <label class="form-label" for="hora_inicio">Inicio</label>
+            <input id="hora_inicio" class="form-control" type="time" formControlName="hora_inicio">
+          </div>
+          <div class="col-6 mb-3">
+            <label class="form-label" for="hora_fin">Fin</label>
+            <input id="hora_fin" class="form-control" type="time" formControlName="hora_fin">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label required" for="monto">Monto</label>
+          <input id="monto" class="form-control" type="number" min="0" step="0.1" formControlName="monto" (keydown)="preventMoneyKey($event)">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label required" for="metodo_pago">Metodo de pago</label>
+          <select id="metodo_pago" class="form-select" formControlName="metodo_pago">
+            <option value="EFECTIVO">EFECTIVO</option>
+            <option value="YAPE">YAPE</option>
+            <option value="PLIN">PLIN</option>
+            <option value="MIXTO">MIXTO</option>
+          </select>
+        </div>
+
+        <div *ngIf="esMixto" class="mixed-payment">
+          <div class="row g-2">
+            <div class="col-6 mb-3">
+              <label class="form-label required" for="monto_efectivo">Efectivo</label>
+              <input id="monto_efectivo" class="form-control" type="number" min="0" step="0.1" formControlName="monto_efectivo" (keydown)="preventMoneyKey($event)">
+            </div>
+            <div class="col-6 mb-3">
+              <label class="form-label required" for="monto_billetera">Billetera</label>
+              <input id="monto_billetera" class="form-control" type="number" min="0" step="0.1" formControlName="monto_billetera" (keydown)="preventMoneyKey($event)">
+            </div>
+          </div>
+          <label class="form-label required" for="billetera_tipo">Tipo billetera</label>
+          <select id="billetera_tipo" class="form-select mb-2" formControlName="billetera_tipo">
+            <option value="YAPE">YAPE</option>
+            <option value="PLIN">PLIN</option>
+          </select>
+          <div *ngIf="pagoMixtoInvalido()" class="form-error">La suma debe ser igual al monto.</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="observacion">Observacion</label>
+          <textarea id="observacion" class="form-control" rows="2" formControlName="observacion"></textarea>
+        </div>
+
+        <button class="btn btn-success w-100" type="submit" [disabled]="saving || form.invalid || pagoMixtoInvalido()">
+          {{ saving ? 'Guardando...' : 'Registrar cochera' }}
+        </button>
+      </form>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="table-panel p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-bold mb-0">Registros recientes</h2>
+          <button class="btn btn-sm btn-outline-secondary" type="button" (click)="cargarRegistros()">Actualizar</button>
+        </div>
+
+        <div *ngIf="loading" class="alert alert-info">Cargando cochera...</div>
+        <div *ngIf="!loading && registros.length === 0" class="empty-state">No hay cobros de cochera.</div>
+
+        <div *ngIf="registros.length > 0" class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Cliente / placa</th>
+                <th>Horario</th>
+                <th>Pago</th>
+                <th>Monto</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let registro of registros">
+                <td>{{ registro.fecha }}</td>
+                <td>
+                  <strong>{{ registro.cliente_nombre || 'Sin cliente' }}</strong><br>
+                  <span class="text-secondary small">{{ registro.placa || 'Sin placa' }}</span>
+                </td>
+                <td>{{ registro.hora_inicio || '-' }} - {{ registro.hora_fin || '-' }}</td>
+                <td>{{ registro.metodo_pago }}</td>
+                <td>{{ registro.monto | currency:'PEN':'symbol':'1.2-2' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

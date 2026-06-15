@@ -1,0 +1,19 @@
+<nav class="navbar navbar-expand-lg navbar-dark shadow-sm">
+  <div class="container">
+    <a class="navbar-brand fw-bold" routerLink="/">La Bombonera</a>
+
+    <div class="nav-links ms-lg-auto">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Inicio</a>
+      <a *ngIf="authService.isLoggedIn()" routerLink="/dashboard" routerLinkActive="active">Panel</a>
+      <a *ngIf="authService.isLoggedIn()" routerLink="/reservas" routerLinkActive="active">Reservas</a>
+      <a *ngIf="authService.isLoggedIn()" routerLink="/productos" routerLinkActive="active">Productos</a>
+      <a *ngIf="authService.isLoggedIn()" routerLink="/ventas" routerLinkActive="active">Ventas</a>
+      <a *ngIf="authService.isLoggedIn()" routerLink="/cochera" routerLinkActive="active">Cochera</a>
+      <a *ngIf="authService.isLoggedIn()" routerLink="/gastos" routerLinkActive="active">Gastos</a>
+      <a *ngIf="!authService.isLoggedIn()" routerLink="/login" routerLinkActive="active">Login</a>
+      <button *ngIf="authService.isLoggedIn()" class="btn btn-sm btn-outline-light" type="button" (click)="logout()">
+        Salir
+      </button>
+    </div>
+  </div>
+</nav>

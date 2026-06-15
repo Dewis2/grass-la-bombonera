@@ -1,0 +1,155 @@
+<section class="container py-4">
+  <div class="mb-4">
+    <h1 class="page-title h2 mb-1">Ventas</h1>
+    <p class="text-secondary mb-0">Ventas multiproducto con stock automatico y pago por efectivo, Yape, Plin o mixto.</p>
+  </div>
+
+  <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+  <div *ngIf="success" class="alert alert-success">{{ success }}</div>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="form-panel p-3 mb-3">
+        <h2 class="h5 fw-bold mb-3">Agregar productos</h2>
+        <form [formGroup]="itemForm" (ngSubmit)="agregarProducto()" class="row g-2" novalidate>
+          <div class="col-md-7">
+            <label class="form-label required" for="producto_id">Producto</label>
+            <select id="producto_id" class="form-select" formControlName="producto_id">
+              <option [ngValue]="0">Seleccionar producto</option>
+              <option *ngFor="let producto of productos" [ngValue]="producto.id" [disabled]="producto.stock <= 0">
+                {{ producto.nombre }} · {{ producto.precio_venta | currency:'PEN':'symbol':'1.2-2' }} · stock {{ producto.stock }}
+              </option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label required" for="cantidad">Cantidad</label>
+            <input id="cantidad" class="form-control" type="number" min="1" step="1" formControlName="cantidad" (keydown)="preventMoneyKey($event)">
+          </div>
+          <div class="col-md-2 d-grid align-items-end">
+            <button class="btn btn-outline-success" type="submit" [disabled]="itemForm.invalid">+</button>
+          </div>
+        </form>
+      </div>
+
+      <form class="form-panel p-3" [formGroup]="pagoForm" (ngSubmit)="registrarVenta()" novalidate>
+        <h2 class="h5 fw-bold mb-3">Pago</h2>
+
+        <div class="sale-summary mb-3">
+          <span>Total</span>
+          <strong>{{ total | currency:'PEN':'symbol':'1.2-2' }}</strong>
+        </div>
+
+        <div class="academic-receipt mb-3">
+          <strong>Comprobante simulado para fines academicos. No tiene validez tributaria.</strong>
+          <div>Subtotal: {{ subtotalComprobante | currency:'PEN':'symbol':'1.2-2' }}</div>
+          <div>IGV 18%: {{ igvComprobante | currency:'PEN':'symbol':'1.2-2' }}</div>
+          <div>Total: {{ total | currency:'PEN':'symbol':'1.2-2' }}</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label required" for="metodo_pago">Metodo de pago</label>
+          <select id="metodo_pago" class="form-select" formControlName="metodo_pago">
+            <option value="EFECTIVO">EFECTIVO</option>
+            <option value="YAPE">YAPE</option>
+            <option value="PLIN">PLIN</option>
+            <option value="MIXTO">MIXTO</option>
+          </select>
+        </div>
+
+        <div *ngIf="esPagoMixto" class="mixed-payment">
+          <div class="row g-2">
+            <div class="col-6 mb-3">
+              <label class="form-label required" for="monto_efectivo">Monto efectivo</label>
+              <input id="monto_efectivo" class="form-control" type="number" min="0" step="0.1" formControlName="monto_efectivo" (keydown)="preventMoneyKey($event)">
+            </div>
+            <div class="col-6 mb-3">
+              <label class="form-label required" for="monto_billetera">Monto billetera</label>
+              <input id="monto_billetera" class="form-control" type="number" min="0" step="0.1" formControlName="monto_billetera" (keydown)="preventMoneyKey($event)">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label required" for="billetera_tipo">Billetera</label>
+            <select id="billetera_tipo" class="form-select" formControlName="billetera_tipo">
+              <option value="YAPE">YAPE</option>
+              <option value="PLIN">PLIN</option>
+            </select>
+          </div>
+          <div *ngIf="pagoMixtoInvalido()" class="form-error mb-3">
+            La suma del efectivo y la billetera debe ser igual al total.
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="observacion">Observacion</label>
+          <textarea id="observacion" class="form-control" rows="2" formControlName="observacion"></textarea>
+        </div>
+
+        <button class="btn btn-success w-100" type="submit" [disabled]="saving || carrito.length === 0 || pagoForm.invalid || pagoMixtoInvalido()">
+          {{ saving ? 'Registrando...' : 'Registrar venta' }}
+        </button>
+      </form>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="table-panel p-3 mb-4">
+        <h2 class="h5 fw-bold mb-3">Carrito</h2>
+        <div *ngIf="carrito.length === 0" class="empty-state">Agrega productos para iniciar la venta.</div>
+        <div *ngIf="carrito.length > 0" class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Cant.</th>
+                <th>Subtotal</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of carrito">
+                <td>{{ item.producto.nombre }}</td>
+                <td>{{ item.cantidad }}</td>
+                <td>{{ item.subtotal | currency:'PEN':'symbol':'1.2-2' }}</td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-outline-danger" type="button" (click)="quitarProducto(item.producto.id)">Quitar</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-panel p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-bold mb-0">Ventas recientes</h2>
+          <button class="btn btn-sm btn-outline-secondary" type="button" (click)="cargarDatos()">Actualizar</button>
+        </div>
+
+        <div *ngIf="loading" class="alert alert-info">Cargando ventas...</div>
+        <div *ngIf="!loading && ventas.length === 0" class="empty-state">No hay ventas registradas.</div>
+
+        <div *ngIf="ventas.length > 0" class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Tipo</th>
+                <th>Detalle</th>
+                <th>Pago</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let venta of ventas">
+                <td>{{ venta.fecha | date:'short' }}</td>
+                <td>{{ venta.tipo_venta }}</td>
+                <td>{{ productoDeVenta(venta) }}</td>
+                <td>{{ venta.metodo_pago }}</td>
+                <td><strong>{{ venta.total | currency:'PEN':'symbol':'1.2-2' }}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

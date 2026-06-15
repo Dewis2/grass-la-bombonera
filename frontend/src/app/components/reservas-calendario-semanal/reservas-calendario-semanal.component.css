@@ -1,0 +1,61 @@
+.calendar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: 80px repeat(7, minmax(140px, 1fr));
+  min-width: 1080px;
+}
+
+.calendar-head,
+.calendar-hour,
+.calendar-cell {
+  border: 1px solid #dbe4ee;
+  padding: 0.55rem;
+}
+
+.calendar-head {
+  background: #0f172a;
+  color: white;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.hour-head {
+  border-radius: 8px 0 0 0;
+}
+
+.calendar-hour {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+}
+
+.calendar-cell {
+  background: white;
+  min-height: 86px;
+}
+
+.calendar-reserva {
+  background: #fee2e2;
+  border-left: 4px solid #dc2626;
+  border-radius: 8px;
+  display: grid;
+  gap: 0.2rem;
+  margin-bottom: 0.35rem;
+  padding: 0.5rem;
+}
+
+.calendar-reserva.with-advance {
+  background: #dcfce7;
+  border-left-color: #16a34a;
+}
+
+.calendar-reserva span,
+.calendar-reserva small {
+  color: #475569;
+  font-size: 0.78rem;
+}

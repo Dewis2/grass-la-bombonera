@@ -1,0 +1,28 @@
+<div class="calendar-actions mb-3">
+  <button class="btn btn-sm btn-outline-secondary" type="button" (click)="previousWeek.emit()">Semana anterior</button>
+  <button class="btn btn-sm btn-outline-success" type="button" (click)="currentWeek.emit()">Semana actual</button>
+  <button class="btn btn-sm btn-outline-secondary" type="button" (click)="nextWeek.emit()">Semana siguiente</button>
+</div>
+
+<div class="calendar-grid">
+  <div class="calendar-head hour-head">Hora</div>
+  <div class="calendar-head" *ngFor="let dia of dias">{{ dia.label }}</div>
+
+  <ng-container *ngFor="let hora of horas">
+    <div class="calendar-hour">{{ hora }}</div>
+    <div class="calendar-cell" *ngFor="let dia of dias">
+      <article
+        *ngFor="let reserva of reservasPorCelda(dia.iso, hora)"
+        class="calendar-reserva"
+        [class.with-advance]="tieneAdelanto(reserva)"
+      >
+        <strong>{{ reserva.cliente_nombre }}</strong>
+        <span>{{ reserva.hora_inicio }} - {{ reserva.hora_fin }} | {{ reserva.estado }}</span>
+        <small>
+          Adelanto {{ reserva.adelanto_total | currency:'PEN':'symbol':'1.2-2' }} ·
+          Saldo {{ reserva.saldo_pendiente | currency:'PEN':'symbol':'1.2-2' }}
+        </small>
+      </article>
+    </div>
+  </ng-container>
+</div>

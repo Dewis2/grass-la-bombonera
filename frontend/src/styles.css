@@ -1,0 +1,126 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+
+:root {
+  --bombonera-green: #15803d;
+  --bombonera-dark: #0f172a;
+  --bombonera-light: #f8fafc;
+  --bombonera-line: #dbe4ee;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #f4f8f5;
+  color: var(--bombonera-dark);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+a {
+  text-decoration: none;
+}
+
+.page-title {
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.app-shell {
+  min-height: calc(100vh - 64px);
+}
+
+.hero {
+  background:
+    linear-gradient(120deg, rgba(12, 74, 35, 0.88), rgba(21, 128, 61, 0.72)),
+    url('https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&w=1600&q=80');
+  background-position: center;
+  background-size: cover;
+  color: white;
+  min-height: 440px;
+  display: grid;
+  align-items: center;
+  border-radius: 0 0 24px 24px;
+}
+
+.hero-content {
+  max-width: 760px;
+}
+
+.hero h1 {
+  font-size: clamp(2.2rem, 4vw, 4rem);
+  font-weight: 900;
+}
+
+.section-card,
+.form-panel,
+.table-panel {
+  background: white;
+  border: 1px solid var(--bombonera-line);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+}
+
+.stat-card {
+  background: white;
+  border: 1px solid var(--bombonera-line);
+  border-radius: 8px;
+  padding: 1.25rem;
+  min-height: 130px;
+}
+
+.stat-card span {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.stat-card strong {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 2rem;
+}
+
+.btn-success {
+  background-color: var(--bombonera-green);
+  border-color: var(--bombonera-green);
+}
+
+.badge-soft {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.table {
+  vertical-align: middle;
+}
+
+.required::after {
+  content: " *";
+  color: #dc2626;
+}
+
+.empty-state {
+  color: #64748b;
+  padding: 2rem;
+  text-align: center;
+}
+
+.form-error {
+  color: #b91c1c;
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 768px) {
+  .hero {
+    min-height: 360px;
+    border-radius: 0 0 16px 16px;
+  }
+
+  .table-responsive {
+    border-radius: 8px;
+  }
+}

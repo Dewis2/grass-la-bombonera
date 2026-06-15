@@ -1,0 +1,249 @@
+<section class="container py-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <h1 class="page-title h2 mb-1">Reservas</h1>
+      <p class="text-secondary mb-0">Precio por hora: dia S/ 30.00 y noche S/ 40.00.</p>
+    </div>
+    <div class="btn-group">
+      <button class="btn" type="button" [class.btn-success]="vista === 'lista'" [class.btn-outline-success]="vista !== 'lista'" (click)="vista = 'lista'">Lista</button>
+      <button class="btn" type="button" [class.btn-success]="vista === 'calendario'" [class.btn-outline-success]="vista !== 'calendario'" (click)="vista = 'calendario'">Calendario semanal</button>
+    </div>
+  </div>
+
+  <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+  <div *ngIf="success" class="alert alert-success">{{ success }}</div>
+
+  <div *ngIf="reservaCobro" class="form-panel p-3 mb-4">
+    <div class="d-flex justify-content-between gap-3">
+      <div>
+        <h2 class="h5 fw-bold mb-1">Cobrar reserva de {{ reservaCobro.cliente_nombre }}</h2>
+        <p class="text-secondary mb-0">
+          Total {{ reservaCobro.monto_total | currency:'PEN':'symbol':'1.2-2' }} ·
+          adelanto {{ reservaCobro.adelanto_total | currency:'PEN':'symbol':'1.2-2' }} ·
+          saldo {{ reservaCobro.saldo_pendiente | currency:'PEN':'symbol':'1.2-2' }}
+        </p>
+      </div>
+      <button class="btn btn-sm btn-outline-secondary align-self-start" type="button" (click)="reservaCobro = null">Cerrar</button>
+    </div>
+
+    <form class="row g-3 mt-1" [formGroup]="cobroForm" (ngSubmit)="cobrarReserva()" novalidate>
+      <div class="col-md-3">
+        <label class="form-label required" for="cobro_metodo">Metodo</label>
+        <select id="cobro_metodo" class="form-select" formControlName="metodo_pago">
+          <option value="EFECTIVO">EFECTIVO</option>
+          <option value="YAPE">YAPE</option>
+          <option value="PLIN">PLIN</option>
+          <option value="MIXTO">MIXTO</option>
+        </select>
+      </div>
+
+      <ng-container *ngIf="esCobroMixto">
+        <div class="col-md-3">
+          <label class="form-label required" for="cobro_efectivo">Efectivo</label>
+          <input id="cobro_efectivo" class="form-control" type="number" min="0" step="0.1" formControlName="monto_efectivo" (keydown)="preventMoneyKey($event)">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label required" for="cobro_billetera">Billetera</label>
+          <input id="cobro_billetera" class="form-control" type="number" min="0" step="0.1" formControlName="monto_billetera" (keydown)="preventMoneyKey($event)">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label required" for="cobro_billetera_tipo">Tipo</label>
+          <select id="cobro_billetera_tipo" class="form-select" formControlName="billetera_tipo">
+            <option value="YAPE">YAPE</option>
+            <option value="PLIN">PLIN</option>
+          </select>
+        </div>
+        <div *ngIf="cobroMixtoNoValido()" class="form-error">El pago mixto debe sumar exactamente el saldo pendiente.</div>
+      </ng-container>
+
+      <div class="col-md-9">
+        <label class="form-label" for="cobro_obs">Observacion</label>
+        <input id="cobro_obs" class="form-control" formControlName="observacion">
+      </div>
+      <div class="col-md-3 d-grid align-items-end">
+        <button class="btn btn-success" type="submit" [disabled]="charging || cobroForm.invalid || cobroMixtoNoValido()">Cobrar saldo</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <form class="form-panel p-3" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+        <h2 class="h5 fw-bold mb-3">{{ editandoId ? 'Editar reserva' : 'Nueva reserva' }}</h2>
+
+        <div class="mb-3">
+          <label class="form-label required" for="cliente_nombre">Cliente</label>
+          <input id="cliente_nombre" class="form-control" formControlName="cliente_nombre" (keydown)="preventNumberInName($event)">
+          <div *ngIf="form.controls.cliente_nombre.touched && form.controls.cliente_nombre.invalid" class="form-error">
+            El nombre no debe contener numeros.
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label required" for="cliente_celular">Celular</label>
+          <input id="cliente_celular" class="form-control" maxlength="9" formControlName="cliente_celular" (input)="onlyDigitsInput($event)">
+          <div *ngIf="form.controls.cliente_celular.touched && form.controls.cliente_celular.invalid" class="form-error">
+            El celular debe tener 9 digitos y empezar con 9.
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label required" for="fecha">Fecha</label>
+          <input id="fecha" class="form-control" type="date" formControlName="fecha">
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6 mb-3">
+            <label class="form-label required" for="hora_inicio">Inicio</label>
+            <input id="hora_inicio" class="form-control" type="time" step="3600" formControlName="hora_inicio">
+          </div>
+          <div class="col-6 mb-3">
+            <label class="form-label required" for="hora_fin">Fin</label>
+            <input id="hora_fin" class="form-control" type="time" step="3600" formControlName="hora_fin">
+          </div>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6 mb-3">
+            <label class="form-label required" for="tipo_turno">Turno</label>
+            <select id="tipo_turno" class="form-select" formControlName="tipo_turno">
+              <option value="DIA">DIA</option>
+              <option value="NOCHE">NOCHE</option>
+            </select>
+          </div>
+          <div class="col-6 mb-3">
+            <label class="form-label required" for="estado">Estado</label>
+            <select id="estado" class="form-select" formControlName="estado">
+              <option value="Pendiente">Pendiente</option>
+              <option value="Confirmada">Confirmada</option>
+              <option value="Cancelada">Cancelada</option>
+              <option value="Pagada">Pagada</option>
+              <option value="Finalizada">Finalizada</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="reservation-summary mb-3">
+          <div><span>Horas</span><strong>{{ horasTotales || 0 }}</strong></div>
+          <div><span>Precio/h</span><strong>{{ precioPorHora | currency:'PEN':'symbol':'1.2-2' }}</strong></div>
+          <div><span>Total</span><strong>{{ montoTotal | currency:'PEN':'symbol':'1.2-2' }}</strong></div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label required" for="adelanto_total">Adelanto</label>
+          <input id="adelanto_total" class="form-control" type="number" min="0" step="0.1" formControlName="adelanto_total" (keydown)="preventMoneyKey($event)">
+          <div *ngIf="adelantoTotal > montoTotal" class="form-error">El adelanto no puede superar el monto total.</div>
+        </div>
+
+        <div *ngIf="adelantoTotal > 0">
+          <div class="mb-3">
+            <label class="form-label required" for="metodo_adelanto">Metodo adelanto</label>
+            <select id="metodo_adelanto" class="form-select" formControlName="metodo_adelanto">
+              <option value="EFECTIVO">EFECTIVO</option>
+              <option value="YAPE">YAPE</option>
+              <option value="PLIN">PLIN</option>
+              <option value="MIXTO">MIXTO</option>
+            </select>
+          </div>
+
+          <div *ngIf="esAdelantoMixto" class="mixed-payment">
+            <div class="row g-2">
+              <div class="col-6 mb-3">
+                <label class="form-label required" for="adelanto_efectivo">Efectivo</label>
+                <input id="adelanto_efectivo" class="form-control" type="number" min="0" step="0.1" formControlName="adelanto_efectivo" (keydown)="preventMoneyKey($event)">
+              </div>
+              <div class="col-6 mb-3">
+                <label class="form-label required" for="adelanto_billetera">Billetera</label>
+                <input id="adelanto_billetera" class="form-control" type="number" min="0" step="0.1" formControlName="adelanto_billetera" (keydown)="preventMoneyKey($event)">
+              </div>
+            </div>
+            <label class="form-label required" for="billetera_tipo">Tipo billetera</label>
+            <select id="billetera_tipo" class="form-select mb-2" formControlName="billetera_tipo">
+              <option value="YAPE">YAPE</option>
+              <option value="PLIN">PLIN</option>
+            </select>
+            <div *ngIf="adelantoNoValido()" class="form-error">El pago mixto debe sumar exactamente el adelanto.</div>
+          </div>
+        </div>
+
+        <div class="sale-summary mb-3">
+          <span>Saldo pendiente</span>
+          <strong>{{ saldoPendiente | currency:'PEN':'symbol':'1.2-2' }}</strong>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="observacion">Observacion</label>
+          <textarea id="observacion" class="form-control" rows="3" formControlName="observacion"></textarea>
+        </div>
+
+        <div class="d-grid gap-2">
+          <button class="btn btn-success" type="submit" [disabled]="saving || form.invalid || adelantoNoValido()">
+            {{ saving ? 'Guardando...' : (editandoId ? 'Actualizar' : 'Registrar') }}
+          </button>
+          <button *ngIf="editandoId" class="btn btn-outline-secondary" type="button" (click)="cancelarEdicion()">Cancelar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="table-panel p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-bold mb-0">{{ vista === 'lista' ? 'Lista de reservas' : 'Calendario semanal' }}</h2>
+          <button class="btn btn-sm btn-outline-secondary" type="button" (click)="cargarReservas()">Actualizar</button>
+        </div>
+
+        <div *ngIf="loading" class="alert alert-info">Cargando reservas...</div>
+        <div *ngIf="!loading && reservas.length === 0" class="empty-state">No hay reservas registradas.</div>
+
+        <div *ngIf="vista === 'lista' && reservas.length > 0" class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Horario</th>
+                <th>Cliente</th>
+                <th>Turno</th>
+                <th>Total</th>
+                <th>Adelanto</th>
+                <th>Saldo</th>
+                <th>Estado</th>
+                <th class="text-end">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let reserva of reservas">
+                <td>{{ reserva.fecha }}</td>
+                <td>{{ reserva.hora_inicio }} - {{ reserva.hora_fin }}</td>
+                <td>
+                  <strong>{{ reserva.cliente_nombre }}</strong><br>
+                  <span class="text-secondary small">{{ reserva.cliente_celular }}</span>
+                </td>
+                <td>{{ reserva.tipo_turno }}</td>
+                <td>{{ reserva.monto_total | currency:'PEN':'symbol':'1.2-2' }}</td>
+                <td>{{ reserva.adelanto_total | currency:'PEN':'symbol':'1.2-2' }}</td>
+                <td>{{ reserva.saldo_pendiente | currency:'PEN':'symbol':'1.2-2' }}</td>
+                <td><span class="badge text-bg-success">{{ reserva.estado }}</span></td>
+                <td class="text-end action-cell">
+                  <button class="btn btn-sm btn-outline-primary" type="button" (click)="editar(reserva)">Editar</button>
+                  <button class="btn btn-sm btn-outline-warning" type="button" (click)="cancelarReserva(reserva)" [disabled]="reserva.estado === 'Cancelada' || reserva.estado === 'Pagada'">Cancelar</button>
+                  <button class="btn btn-sm btn-outline-success" type="button" (click)="abrirCobro(reserva)" [disabled]="reserva.saldo_pendiente <= 0 || reserva.estado === 'Cancelada'">Cobrar</button>
+                  <button class="btn btn-sm btn-outline-danger" type="button" (click)="eliminar(reserva)">Eliminar</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div *ngIf="vista === 'calendario'" class="calendar-scroll">
+          <app-reservas-calendario-semanal
+            [reservas]="reservasSemana"
+            [weekStart]="weekStart"
+            (previousWeek)="semanaAnterior()"
+            (currentWeek)="semanaActual()"
+            (nextWeek)="semanaSiguiente()"
+          ></app-reservas-calendario-semanal>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

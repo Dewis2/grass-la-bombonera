@@ -1,0 +1,34 @@
+.sale-summary {
+  align-items: center;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem;
+}
+
+.mixed-payment {
+  background: #f8fafc;
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+
+.academic-receipt {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  color: #7c2d12;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem;
+}
+
+.sale-summary span {
+  color: #166534;
+}
+
+.sale-summary strong {
+  font-size: 1.3rem;
+}

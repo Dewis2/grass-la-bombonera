@@ -1,0 +1,153 @@
+<section class="container py-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <h1 class="page-title h2 mb-1">Panel administrador</h1>
+      <p class="text-secondary mb-0">Ingresos, gastos, reservas e inventario filtrados por periodo.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-success" routerLink="/reservas">Reservas</a>
+      <a class="btn btn-outline-success" routerLink="/cochera">Cochera</a>
+      <a class="btn btn-outline-success" routerLink="/gastos">Gastos</a>
+      <a class="btn btn-success" routerLink="/ventas">Nueva venta</a>
+    </div>
+  </div>
+
+  <form class="form-panel p-3 mb-4" [formGroup]="filtroForm" (ngSubmit)="cargarResumen()">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label" for="filtro">Filtro</label>
+        <select id="filtro" class="form-select" formControlName="filtro">
+          <option value="hoy">Hoy</option>
+          <option value="semana">Semana actual</option>
+          <option value="mes">Mes actual</option>
+          <option value="rango">Rango personalizado</option>
+        </select>
+      </div>
+      <div class="col-md-3" *ngIf="filtroForm.controls.filtro.value === 'rango'">
+        <label class="form-label" for="desde">Desde</label>
+        <input id="desde" class="form-control" type="date" formControlName="desde">
+      </div>
+      <div class="col-md-3" *ngIf="filtroForm.controls.filtro.value === 'rango'">
+        <label class="form-label" for="hasta">Hasta</label>
+        <input id="hasta" class="form-control" type="date" formControlName="hasta">
+      </div>
+      <div class="col-md-3 d-grid">
+        <button class="btn btn-success" type="submit">Aplicar filtro</button>
+      </div>
+    </div>
+  </form>
+
+  <div *ngIf="loading" class="alert alert-info">Cargando resumen...</div>
+  <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+
+  <ng-container *ngIf="stats">
+    <div class="small text-secondary mb-3">
+      Periodo: {{ stats.rango.desde }} a {{ stats.rango.hasta }}
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <div class="stat-card">
+          <span>Ingresos totales</span>
+          <strong>{{ stats.total_ingresos | currency:'PEN':'symbol':'1.2-2' }}</strong>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <span>Efectivo</span>
+          <strong>{{ stats.total_efectivo | currency:'PEN':'symbol':'1.2-2' }}</strong>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <span>Yape</span>
+          <strong>{{ stats.total_yape | currency:'PEN':'symbol':'1.2-2' }}</strong>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <span>Plin</span>
+          <strong>{{ stats.total_plin | currency:'PEN':'symbol':'1.2-2' }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <div class="stat-card">
+          <span>Gastos</span>
+          <strong>{{ stats.total_gastos | currency:'PEN':'symbol':'1.2-2' }}</strong>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <span>Caja efectivo</span>
+          <strong>{{ stats.caja_estimada_efectivo | currency:'PEN':'symbol':'1.2-2' }}</strong>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <span>Utilidad estimada</span>
+          <strong>{{ stats.utilidad_estimada | currency:'PEN':'symbol':'1.2-2' }}</strong>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <span>Reservas</span>
+          <strong>{{ stats.total_reservas_dia }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="stat-card">
+          <span>Alquiler de cancha</span>
+          <strong>{{ stats.total_alquiler_cancha | currency:'PEN':'symbol':'1.2-2' }}</strong>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-card">
+          <span>Venta de productos</span>
+          <strong>{{ stats.total_venta_productos | currency:'PEN':'symbol':'1.2-2' }}</strong>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-card">
+          <span>Cochera</span>
+          <strong>{{ stats.total_cochera | currency:'PEN':'symbol':'1.2-2' }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="table-panel p-3 h-100">
+          <h2 class="h5 fw-bold mb-3">Reservas por estado</h2>
+          <p class="mb-2">Pendientes: <strong>{{ stats.reservas_pendientes }}</strong></p>
+          <p class="mb-0">Confirmadas: <strong>{{ stats.reservas_confirmadas }}</strong></p>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="table-panel p-3 h-100">
+          <h2 class="h5 fw-bold mb-3">Gastos por categoria</h2>
+          <div *ngIf="stats.total_gastos_por_categoria.length === 0" class="text-secondary">Sin gastos en el periodo.</div>
+          <div *ngFor="let gasto of stats.total_gastos_por_categoria" class="d-flex justify-content-between border-bottom py-1">
+            <span>{{ gasto.categoria }}</span>
+            <strong>{{ gasto.total | currency:'PEN':'symbol':'1.2-2' }}</strong>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="table-panel p-3 h-100">
+          <h2 class="h5 fw-bold mb-3">Stock bajo</h2>
+          <div *ngIf="stats.productos_stock_bajo.length === 0" class="text-secondary">No hay productos con stock bajo.</div>
+          <div *ngFor="let producto of stats.productos_stock_bajo" class="d-flex justify-content-between border-bottom py-1">
+            <span>{{ producto.nombre }}</span>
+            <strong>{{ producto.stock }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</section>

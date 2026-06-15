@@ -1,0 +1,115 @@
+<section class="container py-4">
+  <div class="mb-4">
+    <h1 class="page-title h2 mb-1">Productos</h1>
+    <p class="text-secondary mb-0">Inventario basico de bebidas y snacks con stock minimo.</p>
+  </div>
+
+  <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+  <div *ngIf="success" class="alert alert-success">{{ success }}</div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <form class="form-panel p-3" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+        <h2 class="h5 fw-bold mb-3">{{ editandoId ? 'Editar producto' : 'Nuevo producto' }}</h2>
+
+        <div class="mb-3">
+          <label class="form-label required" for="nombre">Nombre</label>
+          <input id="nombre" class="form-control" formControlName="nombre">
+          <div *ngIf="form.controls.nombre.touched && form.controls.nombre.invalid" class="form-error">
+            El nombre es obligatorio.
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label required" for="categoria">Categoria</label>
+          <select id="categoria" class="form-select" formControlName="categoria">
+            <option value="Bebidas">Bebidas</option>
+            <option value="Snacks">Snacks</option>
+            <option value="Otros">Otros</option>
+          </select>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6 mb-3">
+            <label class="form-label required" for="precio_venta">Precio venta</label>
+            <input id="precio_venta" class="form-control" type="number" min="0.1" step="0.1" formControlName="precio_venta" (keydown)="preventMoneyKey($event)">
+            <div *ngIf="form.controls.precio_venta.touched && form.controls.precio_venta.invalid" class="form-error">
+              Usa un monto positivo con maximo 2 decimales.
+            </div>
+          </div>
+          <div class="col-6 mb-3">
+            <label class="form-label required" for="stock">Stock</label>
+            <input id="stock" class="form-control" type="number" min="0" step="1" formControlName="stock" (keydown)="preventMoneyKey($event)">
+          </div>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6 mb-3">
+            <label class="form-label required" for="stock_minimo">Stock minimo</label>
+            <input id="stock_minimo" class="form-control" type="number" min="0" step="1" formControlName="stock_minimo" (keydown)="preventMoneyKey($event)">
+          </div>
+          <div class="col-6 mb-3">
+            <label class="form-label required" for="estado">Estado</label>
+            <select id="estado" class="form-select" formControlName="estado">
+              <option value="ACTIVO">ACTIVO</option>
+              <option value="INACTIVO">INACTIVO</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="d-grid gap-2">
+          <button class="btn btn-success" type="submit" [disabled]="saving || form.invalid">
+            {{ saving ? 'Guardando...' : (editandoId ? 'Actualizar' : 'Registrar') }}
+          </button>
+          <button *ngIf="editandoId" class="btn btn-outline-secondary" type="button" (click)="cancelarEdicion()">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="table-panel p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-bold mb-0">Lista de productos</h2>
+          <button class="btn btn-sm btn-outline-secondary" type="button" (click)="cargarProductos()">Actualizar</button>
+        </div>
+
+        <div *ngIf="loading" class="alert alert-info">Cargando productos...</div>
+        <div *ngIf="!loading && productos.length === 0" class="empty-state">No hay productos registrados.</div>
+
+        <div *ngIf="productos.length > 0" class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Categoria</th>
+                <th>Precio</th>
+                <th>Stock</th>
+                <th>Estado</th>
+                <th class="text-end">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let producto of productos">
+                <td><strong>{{ producto.nombre }}</strong></td>
+                <td>{{ producto.categoria }}</td>
+                <td>{{ producto.precio_venta | currency:'PEN':'symbol':'1.2-2' }}</td>
+                <td>
+                  <span class="badge" [class.text-bg-warning]="producto.stock <= producto.stock_minimo" [class.text-bg-success]="producto.stock > producto.stock_minimo">
+                    {{ producto.stock }} / min {{ producto.stock_minimo }}
+                  </span>
+                </td>
+                <td>{{ producto.estado }}</td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-outline-primary me-1" type="button" (click)="editar(producto)">Editar</button>
+                  <button class="btn btn-sm btn-outline-danger" type="button" (click)="eliminar(producto)">Eliminar</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

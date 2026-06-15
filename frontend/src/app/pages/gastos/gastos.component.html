@@ -1,0 +1,132 @@
+<section class="container py-4">
+  <div class="mb-4">
+    <h1 class="page-title h2 mb-1">Gastos de caja</h1>
+    <p class="text-secondary mb-0">Registra compras, mantenimiento, servicios y salidas de efectivo o billetera.</p>
+  </div>
+
+  <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+  <div *ngIf="success" class="alert alert-success">{{ success }}</div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <form class="form-panel p-3" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+        <h2 class="h5 fw-bold mb-3">{{ editandoId ? 'Editar gasto' : 'Nuevo gasto' }}</h2>
+
+        <div class="mb-3">
+          <label class="form-label required" for="fecha">Fecha</label>
+          <input id="fecha" class="form-control" type="date" formControlName="fecha">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label required" for="concepto">Concepto</label>
+          <input id="concepto" class="form-control" formControlName="concepto">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label required" for="categoria">Categoria</label>
+          <select id="categoria" class="form-select" formControlName="categoria">
+            <option value="COMPRA_SNACKS">COMPRA_SNACKS</option>
+            <option value="COMPRA_BEBIDAS">COMPRA_BEBIDAS</option>
+            <option value="MANTENIMIENTO">MANTENIMIENTO</option>
+            <option value="SERVICIOS">SERVICIOS</option>
+            <option value="OTRO">OTRO</option>
+          </select>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6 mb-3">
+            <label class="form-label required" for="monto">Monto</label>
+            <input id="monto" class="form-control" type="number" min="0" step="0.1" formControlName="monto" (keydown)="preventMoneyKey($event)">
+          </div>
+          <div class="col-6 mb-3">
+            <label class="form-label required" for="metodo_salida">Salida</label>
+            <select id="metodo_salida" class="form-select" formControlName="metodo_salida">
+              <option value="EFECTIVO">EFECTIVO</option>
+              <option value="YAPE">YAPE</option>
+              <option value="PLIN">PLIN</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label required" for="comprobante">Comprobante</label>
+          <select id="comprobante" class="form-select" formControlName="comprobante">
+            <option value="SI">SI</option>
+            <option value="NO">NO</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="observacion">Observacion</label>
+          <textarea id="observacion" class="form-control" rows="2" formControlName="observacion"></textarea>
+        </div>
+
+        <div class="d-grid gap-2">
+          <button class="btn btn-success" type="submit" [disabled]="saving || form.invalid">
+            {{ saving ? 'Guardando...' : (editandoId ? 'Actualizar gasto' : 'Registrar gasto') }}
+          </button>
+          <button *ngIf="editandoId" class="btn btn-outline-secondary" type="button" (click)="cancelarEdicion()">Cancelar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="stat-card">
+            <span>Total de gastos cargados</span>
+            <strong>{{ totalGastos | currency:'PEN':'symbol':'1.2-2' }}</strong>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="table-panel p-3 h-100">
+            <h2 class="h6 fw-bold">Por categoria</h2>
+            <div *ngIf="gastosPorCategoria.length === 0" class="text-secondary">Sin gastos.</div>
+            <div *ngFor="let item of gastosPorCategoria" class="d-flex justify-content-between small">
+              <span>{{ item.categoria }}</span>
+              <strong>{{ item.total | currency:'PEN':'symbol':'1.2-2' }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-panel p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-bold mb-0">Gastos recientes</h2>
+          <button class="btn btn-sm btn-outline-secondary" type="button" (click)="cargarGastos()">Actualizar</button>
+        </div>
+
+        <div *ngIf="loading" class="alert alert-info">Cargando gastos...</div>
+        <div *ngIf="!loading && gastos.length === 0" class="empty-state">No hay gastos registrados.</div>
+
+        <div *ngIf="gastos.length > 0" class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Concepto</th>
+                <th>Categoria</th>
+                <th>Salida</th>
+                <th>Monto</th>
+                <th class="text-end">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let gasto of gastos">
+                <td>{{ gasto.fecha }}</td>
+                <td>{{ gasto.concepto }}</td>
+                <td>{{ gasto.categoria }}</td>
+                <td>{{ gasto.metodo_salida }}</td>
+                <td>{{ gasto.monto | currency:'PEN':'symbol':'1.2-2' }}</td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-outline-primary me-1" type="button" (click)="editar(gasto)">Editar</button>
+                  <button class="btn btn-sm btn-outline-danger" type="button" (click)="eliminar(gasto)">Eliminar</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
